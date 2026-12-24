@@ -167,7 +167,7 @@ Spin
 
 </div>
 
-
+  
 
 
 <div id="result"></div>
@@ -178,6 +178,7 @@ Spin
 
 let spinning=false;
 let currentAngle=0;
+let spinTimeout=null;
 
 function drawWheel(){
 
@@ -308,27 +309,18 @@ arrow.style.transform =
 
 
 
-setTimeout(()=>{
+spinTimeout = setTimeout(()=>{
 
-
-let finalAngle =
-currentAngle % 360;
-
+let finalAngle = currentAngle % 360;
 
 // calculate section
-
-let section =
-Math.floor(
-finalAngle/(360/n)
-)+1;
-
+let section = Math.floor(finalAngle/(360/n))+1;
 
 document.getElementById("result").innerText =
 "Selected: "+section;
 
-
 spinning=false;
-
+spinTimeout=null;
 
 },5000);
 
@@ -354,8 +346,42 @@ value=1;
 input.value=value;
 
 
-// redraw wheel when sections changes
+// Stop an active spin before changing the number of sections
 if(id==="sections"){
+
+  if(spinning){
+
+    clearTimeout(spinTimeout);
+    spinTimeout=null;
+
+    let arrow=document.getElementById("arrow");
+
+    // Capture the arrow's actual current rotation
+    let transform=window.getComputedStyle(arrow).transform;
+
+    if(transform && transform!=="none"){
+
+      let values=transform.match(/matrix\\(([^)]+)\\)/);
+
+      if(values){
+
+        let parts=values[1].split(",").map(Number);
+
+        let angle=Math.atan2(parts[1],parts[0])*180/Math.PI;
+
+        currentAngle=angle;
+      }
+    }
+
+    // Freeze the arrow at its current position
+    arrow.style.transition="none";
+    arrow.style.transform="rotate("+currentAngle+"deg)";
+
+    spinning=false;
+
+    document.getElementById("result").innerText="";
+  }
+
   drawWheel();
 }
 
